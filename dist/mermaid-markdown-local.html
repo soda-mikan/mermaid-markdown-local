@@ -34,6 +34,9 @@
   --font-code: Consolas, Menlo, Monaco, "Yu Gothic", Meiryo, monospace;
   --content-font-size: 16px;
   --editor-font-size: 14px;
+  --editor-share: 1fr;
+  --viewer-share: 1fr;
+  --viewer-scale: 1;
   font-family: var(--font-ui);
 }
 
@@ -158,6 +161,11 @@ select:focus-visible {
   outline-offset: -2px;
 }
 
+.pane-divider:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
 button:disabled {
   opacity: 0.48;
   cursor: wait;
@@ -165,7 +173,7 @@ button:disabled {
 
 .app {
   display: grid;
-  grid-template-rows: var(--toolbar-h) minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   width: 100%;
   height: 100%;
 }
@@ -178,6 +186,9 @@ button:disabled {
   border-bottom: 1px solid var(--line);
   background: var(--surface-soft);
   white-space: nowrap;
+  min-width: 0;
+  overflow-x: auto;
+  min-height: var(--toolbar-h);
 }
 
 .brand {
@@ -226,7 +237,9 @@ button:disabled {
 
 .workspace {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, var(--editor-share)) 8px minmax(0, var(--viewer-share));
+  grid-template-rows: minmax(0, 1fr);
+  min-width: 0;
   min-height: 0;
 }
 
@@ -234,28 +247,42 @@ button:disabled {
   grid-template-columns: minmax(0, 1fr);
 }
 
-:root[data-view-mode="viewer"] .pane:first-child {
+:root[data-view-mode="viewer"] #editorPane,
+:root[data-view-mode="viewer"] .pane-divider {
   display: none;
 }
 
-:root[data-view-mode="viewer"] .pane + .pane {
-  border-left: 0;
+.pane-divider {
+  position: relative;
+  cursor: col-resize;
+  background: var(--surface-soft);
+  touch-action: none;
 }
 
-:root[data-view-mode="viewer"] .preview-content {
-  width: min(100%, 1080px);
+.pane-divider::after {
+  content: "";
+  position: absolute;
+  inset: 0 3px;
+  background: var(--line-strong);
+}
+
+.pane-divider:hover::after,
+.pane-divider:focus-visible::after {
+  background: var(--accent);
+}
+
+body.resizing-panes,
+body.resizing-panes * {
+  cursor: col-resize !important;
+  user-select: none !important;
 }
 
 .pane {
   display: grid;
-  grid-template-rows: 30px minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
   background: var(--surface);
-}
-
-.pane + .pane {
-  border-left: 1px solid var(--line);
 }
 
 .pane-label {
@@ -270,6 +297,36 @@ button:disabled {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+  min-width: 0;
+  min-height: 32px;
+  gap: 4px 8px;
+  flex-wrap: wrap;
+  padding-block: 3px;
+}
+
+.viewer-zoom {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  letter-spacing: normal;
+}
+
+.viewer-zoom button,
+.viewer-zoom input {
+  min-height: 24px;
+  height: 24px;
+  padding: 1px 5px;
+  border: 1px solid var(--line-strong);
+  border-radius: 2px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.viewer-zoom input {
+  width: 54px;
+  text-align: right;
 }
 
 #editor {
@@ -287,10 +344,18 @@ button:disabled {
 }
 
 .preview-scroll {
+  min-width: 0;
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
   background: var(--surface);
+  scrollbar-gutter: stable;
+}
+
+.preview-stage {
+  position: relative;
+  margin-inline: auto;
+  overflow: hidden;
 }
 
 .preview-content,
@@ -304,10 +369,24 @@ button:disabled {
 }
 
 .preview-content {
-  width: min(100%, 900px);
-  min-height: 100%;
-  margin: 0 auto;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 900px;
+  margin: 0;
   padding: 36px 48px 100px;
+  transform: scale(var(--viewer-scale));
+  transform-origin: top left;
+  overflow-wrap: anywhere;
+}
+
+.preview-content table {
+  table-layout: fixed;
+}
+
+.preview-content th,
+.preview-content td {
+  overflow-wrap: anywhere;
 }
 
 .preview-content h1,
@@ -736,17 +815,22 @@ button:disabled {
   }
 
   .workspace {
-    grid-template-columns: 1fr;
-    grid-template-rows: minmax(220px, 1fr) minmax(220px, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, var(--editor-share)) 8px minmax(0, var(--viewer-share));
   }
 
   :root[data-view-mode="viewer"] .workspace {
     grid-template-rows: minmax(0, 1fr);
   }
 
-  .pane + .pane {
-    border-top: 1px solid var(--line);
-    border-left: 0;
+  .pane-divider,
+  body.resizing-panes,
+  body.resizing-panes * {
+    cursor: row-resize !important;
+  }
+
+  .pane-divider::after {
+    inset: 3px 0;
   }
 
   .preview-content {
@@ -801,7 +885,8 @@ button:disabled {
   }
 
   .toolbar,
-  .pane:first-child,
+  #editorPane,
+  .pane-divider,
   .pane-label,
   .help-panel,
   .status-toast,
@@ -811,6 +896,7 @@ button:disabled {
 
   .workspace,
   .pane,
+  .preview-stage,
   .preview-scroll {
     display: block;
     height: auto;
@@ -819,11 +905,18 @@ button:disabled {
   }
 
   .preview-content {
-    width: auto;
+    position: static;
+    width: auto !important;
     max-width: none;
     min-height: 0;
     padding: 0;
     color: #111;
+    transform: none;
+  }
+
+  .preview-stage {
+    width: auto !important;
+    height: auto !important;
   }
 
   .mermaid-frame,
@@ -856,14 +949,27 @@ button:disabled {
     </header>
 
     <section class="workspace" id="workspace" aria-label="Markdown編集画面">
-      <section class="pane" aria-label="エディタ">
+      <section class="pane" id="editorPane" aria-label="エディタ">
         <div class="pane-label"><span>Editor</span><span id="editorStats">0文字</span></div>
         <textarea id="editor" spellcheck="false" autocomplete="off" aria-label="Markdownエディタ"></textarea>
       </section>
-      <section class="pane" aria-label="プレビュー">
-        <div class="pane-label"><span>Viewer</span><span id="renderState">準備完了</span></div>
+      <div class="pane-divider" id="paneDivider" role="separator" tabindex="0" aria-label="EditorとViewerの分割幅" aria-controls="editorPane viewerPane" aria-orientation="vertical" aria-valuemin="20" aria-valuemax="80" aria-valuenow="50" title="ドラッグで幅を調整。矢印キーでも変更、ダブルクリックで半分に戻す"></div>
+      <section class="pane" id="viewerPane" aria-label="プレビュー">
+        <div class="pane-label viewer-label">
+          <span>Viewer</span>
+          <div class="viewer-zoom" role="group" aria-label="Viewerの拡大・縮小">
+            <button type="button" id="zoomOutButton" aria-label="Viewerを縮小" title="Viewerを縮小">−</button>
+            <input id="viewerZoomInput" type="number" min="50" max="200" step="5" value="100" aria-label="Viewerの表示倍率（%）">
+            <span aria-hidden="true">%</span>
+            <button type="button" id="zoomInButton" aria-label="Viewerを拡大" title="Viewerを拡大">＋</button>
+            <button type="button" id="resetZoomButton" title="倍率を100%に戻す">100%</button>
+          </div>
+          <span id="renderState" role="status">準備完了</span>
+        </div>
         <div class="preview-scroll" id="previewScroll">
-          <article class="preview-content" id="preview" aria-live="polite"></article>
+          <div class="preview-stage" id="previewStage">
+            <article class="preview-content" id="preview" aria-live="polite"></article>
+          </div>
         </div>
       </section>
     </section>
@@ -975,6 +1081,7 @@ PowerPointのスライド区切り。
 Ctrl/⌘ + O  開く
 Ctrl/⌘ + S  保存
 F1          ヘルプ</pre>
+          <p>Viewerの倍率は50〜200%で調整できます。中央線はドラッグや矢印キーで移動でき、ダブルクリックで半分に戻ります。倍率と分割幅は画面表示だけに反映され、書き出しの書式は変わりません。</p>
           <p>「Viewerのみ」でプレビューを全幅表示できます。Wordテンプレートは、単独の段落に <code>{{CONTENT}}</code> を置いた `.docx` を選択してください。WordとPowerPointでは本文を編集でき、Mermaid図は鮮明なSVGとして埋め込みます。</p>
         </section>
       </div>
@@ -27942,6 +28049,14 @@ var PptxGenJS=(S=>{function p(e,l,s,n){return new(s=s||Promise)(function(a,A){fu
   const editor = document.getElementById("editor");
   const preview = document.getElementById("preview");
   const previewScroll = document.getElementById("previewScroll");
+  const previewStage = document.getElementById("previewStage");
+  const workspace = document.getElementById("workspace");
+  const paneDivider = document.getElementById("paneDivider");
+  const viewerZoomInput = document.getElementById("viewerZoomInput");
+  const zoomOutButton = document.getElementById("zoomOutButton");
+  const zoomInButton = document.getElementById("zoomInButton");
+  const resetZoomButton = document.getElementById("resetZoomButton");
+  const stackedLayout = window.matchMedia("(max-width: 920px)");
   const filenameLabel = document.getElementById("filename");
   const fileInput = document.getElementById("fileInput");
   const helpPanel = document.getElementById("helpPanel");
@@ -27973,6 +28088,8 @@ var PptxGenJS=(S=>{function p(e,l,s,n){return new(s=s||Promise)(function(a,A){fu
   let wordTemplate = null;
 
   const APPEARANCE_STORAGE_KEY = "mermaid-markdown-local.appearance.v1";
+  const LAYOUT_STORAGE_KEY = "mermaid-markdown-local.layout.v1";
+  const LAYOUT_DEFAULTS = { zoom: 100, splitRatio: 50 };
   const APPEARANCE_DEFAULTS = { font: "gothic", color: "monochrome", textSize: "standard", mermaid: "colorful", viewerOnly: false };
   const TEXT_SIZE_PRESETS = {
     small: { content: "14px", editor: "13px", mermaid: "14px", scale: 0.875 },
@@ -28078,6 +28195,10 @@ var PptxGenJS=(S=>{function p(e,l,s,n){return new(s=s||Promise)(function(a,A){fu
   }
 
   let appearance = loadAppearance();
+  let layout = loadLayout();
+  let previewLayoutFrame = 0;
+  let previewMetrics = null;
+  let dividerPointerId = null;
   let EXPORT_FONT = FONT_PRESETS[appearance.font].export;
   let EXPORT_CODE_FONT = FONT_PRESETS[appearance.font].code;
 
@@ -28171,6 +28292,100 @@ var PptxGenJS=(S=>{function p(e,l,s,n){return new(s=s||Promise)(function(a,A){fu
 
   function currentTextScale() {
     return (TEXT_SIZE_PRESETS[appearance.textSize] || TEXT_SIZE_PRESETS.standard).scale;
+  }
+
+  function boundedNumber(value, minimum, maximum, fallback) {
+    const number = typeof value === "number" ? value : NaN;
+    return Number.isFinite(number) ? Math.min(maximum, Math.max(minimum, number)) : fallback;
+  }
+
+  function loadLayout() {
+    try {
+      const stored = JSON.parse(localStorage.getItem(LAYOUT_STORAGE_KEY) || "null") || {};
+      return {
+        zoom: boundedNumber(stored.zoom, 50, 200, LAYOUT_DEFAULTS.zoom),
+        splitRatio: boundedNumber(stored.splitRatio, 20, 80, LAYOUT_DEFAULTS.splitRatio),
+      };
+    } catch (_) {
+      return { ...LAYOUT_DEFAULTS };
+    }
+  }
+
+  function storeLayout() {
+    try {
+      localStorage.setItem(LAYOUT_STORAGE_KEY, JSON.stringify(layout));
+    } catch (_) {
+      // 保存できない環境でも表示の調整は利用できます。
+    }
+  }
+
+  function updatePreviewLayout() {
+    previewLayoutFrame = 0;
+    const viewportWidth = previewScroll.clientWidth;
+    if (!viewportWidth) return;
+    const previous = previewMetrics;
+    const horizontalPosition = previous && previous.width > previous.viewportWidth
+      ? (previewScroll.scrollLeft + previous.viewportWidth / 2) / previous.width
+      : 0.5;
+    const verticalPosition = previous && previous.height > 0 ? previewScroll.scrollTop / previous.height : 0;
+    const scale = layout.zoom / 100;
+    const pageWidth = Math.min(viewportWidth, appearance.viewerOnly ? 1080 : 900);
+    document.documentElement.style.setProperty("--viewer-scale", String(scale));
+    preview.style.width = `${pageWidth}px`;
+    const width = Math.ceil(pageWidth * scale);
+    const height = Math.ceil(preview.offsetHeight * scale);
+    previewStage.style.width = `${width}px`;
+    previewStage.style.height = `${height}px`;
+    previewScroll.scrollLeft = Math.max(0, Math.min(width - viewportWidth, width * horizontalPosition - viewportWidth / 2));
+    previewScroll.scrollTop = Math.max(0, height * verticalPosition);
+    previewMetrics = { width, height, viewportWidth };
+  }
+
+  function schedulePreviewLayout() {
+    if (!previewLayoutFrame) previewLayoutFrame = window.requestAnimationFrame(updatePreviewLayout);
+  }
+
+  function setViewerZoom(value, { persist = true } = {}) {
+    layout.zoom = Math.round(boundedNumber(value, 50, 200, layout.zoom));
+    viewerZoomInput.value = String(layout.zoom);
+    zoomOutButton.disabled = layout.zoom <= 50;
+    zoomInButton.disabled = layout.zoom >= 200;
+    if (persist) storeLayout();
+    schedulePreviewLayout();
+  }
+
+  function applySplitLayout({ persist = false } = {}) {
+    const ratio = layout.splitRatio;
+    document.documentElement.style.setProperty("--editor-share", `${ratio}fr`);
+    document.documentElement.style.setProperty("--viewer-share", `${100 - ratio}fr`);
+    paneDivider.setAttribute("aria-orientation", stackedLayout.matches ? "horizontal" : "vertical");
+    paneDivider.setAttribute("aria-label", stackedLayout.matches ? "EditorとViewerの分割高さ" : "EditorとViewerの分割幅");
+    paneDivider.setAttribute("aria-valuenow", String(Math.round(ratio)));
+    paneDivider.setAttribute("aria-valuetext", `Editor ${Math.round(ratio)}%、Viewer ${100 - Math.round(ratio)}%`);
+    if (persist) storeLayout();
+    schedulePreviewLayout();
+  }
+
+  function setSplitRatio(value, { persist = true } = {}) {
+    layout.splitRatio = boundedNumber(value, 20, 80, LAYOUT_DEFAULTS.splitRatio);
+    applySplitLayout({ persist });
+  }
+
+  function moveDivider(event) {
+    const bounds = workspace.getBoundingClientRect();
+    const stacked = stackedLayout.matches;
+    const dividerSize = stacked ? paneDivider.offsetHeight : paneDivider.offsetWidth;
+    const available = (stacked ? bounds.height : bounds.width) - dividerSize;
+    if (available <= 0) return;
+    const position = stacked ? event.clientY - bounds.top : event.clientX - bounds.left;
+    setSplitRatio((position - dividerSize / 2) / available * 100, { persist: false });
+  }
+
+  function finishDividerDrag(event) {
+    if (dividerPointerId !== event.pointerId) return;
+    dividerPointerId = null;
+    document.body.classList.remove("resizing-panes");
+    storeLayout();
   }
 
   applyAppearance({ persist: false, rerender: false, announce: false });
@@ -28320,6 +28535,7 @@ var PptxGenJS=(S=>{function p(e,l,s,n){return new(s=s||Promise)(function(a,A){fu
     const result = await renderInto(preview, editor.value, revision);
     if (result.cancelled || revision !== renderRevision) return;
     renderState.textContent = result.errors ? `Mermaidエラー ${result.errors}件` : "描画済み";
+    schedulePreviewLayout();
   }
 
   function scheduleRender() {
@@ -29195,6 +29411,7 @@ var PptxGenJS=(S=>{function p(e,l,s,n){return new(s=s||Promise)(function(a,A){fu
     viewModeButton.setAttribute("aria-pressed", String(viewerOnly));
     viewModeButton.textContent = viewerOnly ? "分割表示" : "Viewerのみ";
     viewModeButton.title = viewerOnly ? "EditorとViewerを並べて表示" : "Viewerを全幅で表示";
+    schedulePreviewLayout();
     if (persist) storeAppearance();
     if (announce) showToast(viewerOnly ? "Viewerのみ表示します" : "分割表示に戻しました");
   }
@@ -29249,6 +29466,48 @@ var PptxGenJS=(S=>{function p(e,l,s,n){return new(s=s||Promise)(function(a,A){fu
   document.getElementById("pptxButton").addEventListener("click", () => runExport(exportPptx));
   viewModeButton.addEventListener("click", toggleViewMode);
   helpButton.addEventListener("click", () => toggleHelp());
+  zoomOutButton.addEventListener("click", () => setViewerZoom(layout.zoom - 10));
+  zoomInButton.addEventListener("click", () => setViewerZoom(layout.zoom + 10));
+  resetZoomButton.addEventListener("click", () => setViewerZoom(100));
+  viewerZoomInput.addEventListener("change", () => {
+    const value = viewerZoomInput.value.trim();
+    setViewerZoom(value ? Number(value) : layout.zoom);
+  });
+  viewerZoomInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      viewerZoomInput.dispatchEvent(new Event("change"));
+      viewerZoomInput.blur();
+    }
+  });
+  paneDivider.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0 || !event.isPrimary) return;
+    event.preventDefault();
+    dividerPointerId = event.pointerId;
+    paneDivider.focus({ preventScroll: true });
+    paneDivider.setPointerCapture(event.pointerId);
+    document.body.classList.add("resizing-panes");
+    moveDivider(event);
+  });
+  paneDivider.addEventListener("pointermove", (event) => {
+    if (dividerPointerId === event.pointerId) moveDivider(event);
+  });
+  paneDivider.addEventListener("pointerup", finishDividerDrag);
+  paneDivider.addEventListener("pointercancel", finishDividerDrag);
+  paneDivider.addEventListener("lostpointercapture", finishDividerDrag);
+  paneDivider.addEventListener("dblclick", () => setSplitRatio(50));
+  paneDivider.addEventListener("keydown", (event) => {
+    const backward = stackedLayout.matches ? "ArrowUp" : "ArrowLeft";
+    const forward = stackedLayout.matches ? "ArrowDown" : "ArrowRight";
+    const step = event.shiftKey ? 10 : 1;
+    if (event.key === backward) setSplitRatio(layout.splitRatio - step);
+    else if (event.key === forward) setSplitRatio(layout.splitRatio + step);
+    else if (event.key === "Home") setSplitRatio(20);
+    else if (event.key === "End") setSplitRatio(80);
+    else if (event.key === "Enter") setSplitRatio(50);
+    else return;
+    event.preventDefault();
+  });
+  stackedLayout.addEventListener("change", () => applySplitLayout());
   fontSelect.addEventListener("change", () => {
     appearance.font = fontSelect.value;
     applyAppearance();
@@ -29267,6 +29526,9 @@ var PptxGenJS=(S=>{function p(e,l,s,n){return new(s=s||Promise)(function(a,A){fu
   });
   resetAppearanceButton.addEventListener("click", () => {
     appearance = { ...APPEARANCE_DEFAULTS };
+    layout = { ...LAYOUT_DEFAULTS };
+    applySplitLayout({ persist: true });
+    setViewerZoom(layout.zoom);
     applyAppearance();
   });
   wordTemplateButton.addEventListener("click", () => wordTemplateInput.click());
@@ -29326,6 +29588,12 @@ var PptxGenJS=(S=>{function p(e,l,s,n){return new(s=s||Promise)(function(a,A){fu
   });
 
   editor.value = SAMPLE;
+  applySplitLayout();
+  setViewerZoom(layout.zoom, { persist: false });
+  const previewResizeObserver = new ResizeObserver(schedulePreviewLayout);
+  previewResizeObserver.observe(previewScroll);
+  previewResizeObserver.observe(preview);
+  window.addEventListener("resize", schedulePreviewLayout);
   updateWordTemplateUi();
   updateStats();
   renderPreview(++renderRevision).catch((error) => showToast(error.message, 5000));

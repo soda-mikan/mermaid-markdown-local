@@ -10,6 +10,7 @@ installation, server, account, or internet connection.
 
 - Split Markdown editor and live Viewer
 - Viewer-only full-width mode
+- Viewer-only zoom from 50% to 200% and an adjustable pane divider
 - Mermaid rendering with a VS Code-aligned Quiet Light palette
 - Selectable fonts, text sizes, and Viewer color themes
 - PDF printing and PNG, Word (`.docx`), and PowerPoint (`.pptx`) export
@@ -51,6 +52,22 @@ Chrome and Edge can use the File System Access API for direct overwrite after
 the user grants access. Browsers without that API fall back to download-based
 saving. PDF export uses the browser print dialog.
 
+### Viewer zoom and pane proportions
+
+Use the minus/plus buttons or enter a percentage above the Viewer to scale the
+document and diagrams together from 50% to 200%. Select **100%** to reset. Zoom
+preserves the visible horizontal center, with scrolling for content larger than
+the Viewer.
+
+Drag the pane divider to adjust the Editor/Viewer proportions, including 25/75.
+Double-click it to restore 50/50. Focus the divider and use arrow keys for precise
+adjustments, or Shift plus arrows for larger steps. In narrow windows, the panes
+stack and the divider changes their heights.
+
+Both settings are stored locally. Viewer zoom affects only the screen, not the
+text-size setting or PDF/PNG/Word/PowerPoint exports. Standard browser wheel and
+zoom gestures remain unchanged.
+
 ### Word templates
 
 1. Put a paragraph containing only `{{CONTENT}}` at the insertion point in a
@@ -84,12 +101,12 @@ Source files live in `src/`. Runtime dependencies are pinned in
 
 ## Release
 
-Pushing a tag such as `v0.2.0` runs the Release workflow, verifies the build,
+Pushing a tag such as `v0.3.0` runs the Release workflow, verifies the build,
 and attaches the standalone HTML to a GitHub Release.
 
 ```bash
-git tag v0.2.0
-git push origin v0.2.0
+git tag v0.3.0
+git push origin v0.3.0
 ```
 
 ## Security

@@ -30,14 +30,27 @@
     </header>
 
     <section class="workspace" id="workspace" aria-label="Markdown編集画面">
-      <section class="pane" aria-label="エディタ">
+      <section class="pane" id="editorPane" aria-label="エディタ">
         <div class="pane-label"><span>Editor</span><span id="editorStats">0文字</span></div>
         <textarea id="editor" spellcheck="false" autocomplete="off" aria-label="Markdownエディタ"></textarea>
       </section>
-      <section class="pane" aria-label="プレビュー">
-        <div class="pane-label"><span>Viewer</span><span id="renderState">準備完了</span></div>
+      <div class="pane-divider" id="paneDivider" role="separator" tabindex="0" aria-label="EditorとViewerの分割幅" aria-controls="editorPane viewerPane" aria-orientation="vertical" aria-valuemin="20" aria-valuemax="80" aria-valuenow="50" title="ドラッグで幅を調整。矢印キーでも変更、ダブルクリックで半分に戻す"></div>
+      <section class="pane" id="viewerPane" aria-label="プレビュー">
+        <div class="pane-label viewer-label">
+          <span>Viewer</span>
+          <div class="viewer-zoom" role="group" aria-label="Viewerの拡大・縮小">
+            <button type="button" id="zoomOutButton" aria-label="Viewerを縮小" title="Viewerを縮小">−</button>
+            <input id="viewerZoomInput" type="number" min="50" max="200" step="5" value="100" aria-label="Viewerの表示倍率（%）">
+            <span aria-hidden="true">%</span>
+            <button type="button" id="zoomInButton" aria-label="Viewerを拡大" title="Viewerを拡大">＋</button>
+            <button type="button" id="resetZoomButton" title="倍率を100%に戻す">100%</button>
+          </div>
+          <span id="renderState" role="status">準備完了</span>
+        </div>
         <div class="preview-scroll" id="previewScroll">
-          <article class="preview-content" id="preview" aria-live="polite"></article>
+          <div class="preview-stage" id="previewStage">
+            <article class="preview-content" id="preview" aria-live="polite"></article>
+          </div>
         </div>
       </section>
     </section>
@@ -149,6 +162,7 @@ PowerPointのスライド区切り。
 Ctrl/⌘ + O  開く
 Ctrl/⌘ + S  保存
 F1          ヘルプ</pre>
+          <p>Viewerの倍率は50〜200%で調整できます。中央線はドラッグや矢印キーで移動でき、ダブルクリックで半分に戻ります。倍率と分割幅は画面表示だけに反映され、書き出しの書式は変わりません。</p>
           <p>「Viewerのみ」でプレビューを全幅表示できます。Wordテンプレートは、単独の段落に <code>{{CONTENT}}</code> を置いた `.docx` を選択してください。WordとPowerPointでは本文を編集でき、Mermaid図は鮮明なSVGとして埋め込みます。</p>
         </section>
       </div>
